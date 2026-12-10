@@ -90,7 +90,7 @@ export async function enregistrer(payload) {
     if (source) {
       const mois = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
       const candidats = regles.filter((r) => r.source === source).map((r) => ({ ...actifs.find((c) => c.id === r.conseiller_id), poids: r.poids })).filter(disponible);
-      const filtreSource = source.startsWith("/") ? "&page=like." + encodeURIComponent(source + "*") : "&formulaire=eq." + encodeURIComponent(source);
+      const filtreSource = source.startsWith("produit:") ? "&produit=eq." + encodeURIComponent(source.slice(8)) : source.startsWith("/") ? "&page=like." + encodeURIComponent(source + "*") : "&formulaire=eq." + encodeURIComponent(source);
       const attribues = (await api("leads?select=conseiller_id,formulaire,page&cree_le=gte." + mois + "&conseiller_id=not.is.null" + filtreSource)) || [];
       choisi = choisirConseiller(candidats, attribues);
     }

@@ -722,10 +722,12 @@
   }
   var FORMS = C.formulaires || {};
   function nomSource(s) {
+    if (s.indexOf("produit:") === 0) { var k = s.slice(8); return "Type de lead : " + ((C.produits || {})[k] || k); }
     if (s.charAt(0) === "/") return s === "/lp/" ? "Pages publicitaires (/lp/)" : "Page " + s;
     return FORMS[s] ? FORMS[s].nom : s;
   }
   function detailSource(s) {
+    if (s.indexOf("produit:") === 0) return "Tous les leads de ce type, quels que soient la page et le formulaire";
     if (s.charAt(0) === "/") return "Tous les formulaires des adresses qui commencent par " + s;
     var pages = FORMS[s] ? FORMS[s].pages : [];
     if (pages.length > 3) return "Formulaire « " + s + " », présent sur " + pages.length + " pages";
@@ -778,14 +780,18 @@
     var sources = [];
     etat.regles.forEach(function (r) { if (sources.indexOf(r.source) < 0) sources.push(r.source); });
     etat.brouillons.forEach(function (s) { if (sources.indexOf(s) < 0) sources.push(s); });
-    sources.sort(function (a, b) { return (a.charAt(0) === "/" ? 0 : 1) - (b.charAt(0) === "/" ? 0 : 1) || nomSource(a).localeCompare(nomSource(b)); });
+    var rang = function (x) { return x.indexOf("produit:") === 0 ? 0 : x.charAt(0) === "/" ? 1 : 2; };
+    sources.sort(function (a, b) { return rang(a) - rang(b) || nomSource(a).localeCompare(nomSource(b)); });
+    var PRODS = C.produits || {};
+    var optionsProduits = Object.keys(PRODS).filter(function (k) { return sources.indexOf("produit:" + k) < 0; }).sort(function (a, b) { return PRODS[a].localeCompare(PRODS[b]); })
+      .map(function (k) { return '<option value="produit:' + esc(k) + '">' + esc(PRODS[k]) + "</option>"; }).join("");
     var poids = function (s, id) { var r = etat.regles.filter(function (x) { return x.source === s && x.conseiller_id === id; })[0]; return r ? r.poids : 0; };
     var optionsForms = Object.keys(FORMS).filter(function (k) { return sources.indexOf(k) < 0; }).sort(function (a, b) { return FORMS[a].nom.localeCompare(FORMS[b].nom); })
       .map(function (k) { return '<option value="' + esc(k) + '">' + esc(FORMS[k].nom) + " — " + esc(FORMS[k].pages.length > 3 ? FORMS[k].pages.length + " pages" : FORMS[k].pages[0] || k) + "</option>"; }).join("");
     var optionsPages = ["/lp/"].concat(C.pages || []).filter(function (k) { return sources.indexOf(k) < 0; })
       .map(function (k) { return '<option value="' + esc(k) + '">' + esc(nomSource(k)) + "</option>"; }).join("");
     boite.innerHTML =
-      '<h2 class="titre-section">Répartition par page ou formulaire</h2><p class="sous sous--section">Pour une source choisie (utile pour les conseillers au budget), ces parts décident qui reçoit le lead. Un conseiller à la pièce sans solde suffisant est sauté. Une règle de page passe avant une règle de formulaire. Ajoutez les conseillers voulus avec leur pourcentage, par exemple 70 % et 30 %.</p>' +
+      '<h2 class="titre-section">Répartition par type de lead, page ou formulaire</h2><p class="sous sous--section">Pour une source choisie (utile pour les conseillers au budget), ces parts décident qui reçoit le lead. Un conseiller à la pièce sans solde suffisant est sauté. Une règle de type de lead (ex. Assurance bâtiment) passe avant une règle de page, qui passe avant une règle de formulaire. Ajoutez les conseillers voulus avec leur pourcentage, par exemple 70 % et 30 %.</p>' +
       (etat.reglesErreur ? '<div class="alerte">Pour activer cette fonction, exécutez une fois le fichier <strong>espace/maj-1-repartition-par-source.sql</strong> dans Supabase › SQL Editor.</div>' : "") +
       '<div class="regles">' + (sources.length ? sources.map(function (s) {
         // Seuls les conseillers qui ont une part apparaissent ; on en ajoute avec « Ajouter un conseiller »
@@ -795,7 +801,7 @@
           '<div class="regle__ajout"><select class="select" data-ajout-c><option value="">Ajouter un conseiller…</option>' + actifs.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nom) + "</option>"; }).join("") + '</select><input class="select" type="number" min="1" max="100" placeholder="%" data-ajout-pct aria-label="Pourcentage"><button class="btn btn--petit" data-ajout-ok>Ajouter</button></div>' +
           '<div class="regle__pied"><span class="regle__info" data-info></span><button class="btn btn--petit btn--plein" data-enreg>Enregistrer</button></div></div>';
       }).join("") : '<p class="vide-mini">Aucune règle : tous les leads vont aux conseillers à la pièce qui ont du solde.</p>') + "</div>" +
-      '<div class="ajout-regle"><select class="select" data-nouvelle><option value="">Ajouter une règle pour…</option><optgroup label="Un formulaire">' + optionsForms + '</optgroup><optgroup label="Une page (et ses sous-pages)">' + optionsPages + '</optgroup></select><button class="btn" data-ajouter>Ajouter</button></div>';
+      '<div class="ajout-regle"><select class="select" data-nouvelle><option value="">Ajouter une règle pour…</option><optgroup label="Un type de lead">' + optionsProduits + '</optgroup><optgroup label="Un formulaire">' + optionsForms + '</optgroup><optgroup label="Une page (et ses sous-pages)">' + optionsPages + '</optgroup></select><button class="btn" data-ajouter>Ajouter</button></div>';
     boite.querySelectorAll(".regle").forEach(function (bloc) {
       var s = bloc.getAttribute("data-source");
       var retires = {};
@@ -845,7 +851,7 @@
     });
     boite.querySelector("[data-ajouter]").onclick = function () {
       var v = boite.querySelector("[data-nouvelle]").value;
-      if (!v) { toast("Choisissez d'abord un formulaire ou une page.", true); return; }
+      if (!v) { toast("Choisissez d'abord un type de lead, un formulaire ou une page.", true); return; }
       etat.brouillons.push(v); vueRegles(boite);
       var nouveau = boite.querySelector('.regle[data-source="' + v.replace(/"/g, '\\"') + '"]');
       if (nouveau) { nouveau.classList.add("regle--nouvelle"); nouveau.scrollIntoView({ behavior: "smooth", block: "center" }); }
