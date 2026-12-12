@@ -24,15 +24,6 @@
   ("cle", "Des locaux loués abîmés", "Des dégâts aux locaux que vous louez, causés par votre activité."),
   ("cyber", "Les données de vos clients", "Des données transmises par erreur ou une atteinte à la vie privée.")]) }}
 
-{{ e.situations("autres_besoins", "D'autres besoins pour votre entreprise ?", "Facultatif. Cochez ce dont vous aimeriez parler : le conseiller vous en dit plus lors de son appel.", [
-  ("balance", "Protection juridique", "Client qui ne paie pas, litige avec un fournisseur, un bailleur ou un employé."),
-  ("cyber", "Cyberassurance", "Piratage, rançongiciel, panne informatique, données perdues."),
-  ("colis", "Inventaire et choses", "Machines, marchandises et mobilier contre l'incendie, l'eau et le vol."),
-  ("croix", "Accidents (LAA)", "Assurance accidents obligatoire pour vos employés, et complémentaire."),
-  ("thermometre", "Perte de gain maladie", "Indemnités journalières quand un collaborateur est malade."),
-  ("tirelire", "Prévoyance (LPP)", "2e pilier de vos collaborateurs et de vous-même."),
-  ("voiture", "Véhicules d'entreprise", "Voitures, utilitaires et flottes : RC, casco et assistance.")]) }}
-
 {{ e.npa("Quelle est l'adresse de l'entreprise ?", "L'adresse du siège ou de votre activité. Elle sert uniquement à votre demande.") }}
 {{ e.coordonnees(nom_prenom=True, entreprise=True, naissance=False) }}
 {{ e.resultat("chiffre_affaires", prestations=[
